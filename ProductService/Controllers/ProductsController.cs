@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ProductService.Data;
 using ProductService.Entities;
+using System.Security.Claims;
 
 namespace ProductService.Controllers
 {
@@ -15,7 +17,31 @@ namespace ProductService.Controllers
         {
             _db = db;
         }
+        [Authorize]
+        [HttpGet("Test")]
+        public IActionResult Get()
+        {
+            var userId = User.FindFirst("sub")?.Value;
+            var username = User.FindFirst("preferred_username")?.Value;
 
+            var roles = User.FindAll(ClaimTypes.Role)
+                .Select(x => x.Value)
+                .ToList();
+
+            return Ok(new
+            {
+                Message = "You are authenticated!",
+                UserId = userId,
+                Username = username,
+                Roles = roles
+            });
+        }
+        [Authorize(Roles = "Admin")]
+        [HttpGet("admin")]
+        public IActionResult AdminOnly()
+        {
+            return Ok("Welcome Admin!");
+        }
         [HttpGet]
         public IActionResult GetAll()
         {
