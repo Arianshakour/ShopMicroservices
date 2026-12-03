@@ -15,6 +15,8 @@
         //in field zir baraye ine vasat kar worker yeho worker qat shod dobare betoonim oon record baresi konim
         public DateTime? RecoveryLockedAt { get; set; }
 
+        public string UserId { get; set; } = null!;
+
         //Relaiton
 
         public List<OrderItem> Items { get; set; } = new();

@@ -59,6 +59,7 @@ namespace ProductService.Controllers
 
             return Ok(product);
         }
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public IActionResult Create(Product product)
         {

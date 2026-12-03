@@ -1,4 +1,29 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
 var builder = WebApplication.CreateBuilder(args);
+
+//aval dar gateway chek mishe
+//JWT
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = "http://localhost:8081/realms/ShopRealm";
+        options.RequireHttpsMetadata = false;
+        options.MapInboundClaims = false;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true
+        };
+    });
+
+// Authorization
+builder.Services.AddAuthorization();
 
 // Register YARP
 builder.Services
@@ -7,8 +32,11 @@ builder.Services
 
 var app = builder.Build();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 // Configure YARP
-app.MapReverseProxy();
+app.MapReverseProxy().RequireAuthorization();
 
 app.Run();
 

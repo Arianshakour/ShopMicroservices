@@ -1,4 +1,5 @@
 ﻿using Contracts.Events;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ namespace OrderService.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class OrdersController : ControllerBase
     {
         private readonly IHttpClientFactory _httpClientFactory;
@@ -99,6 +101,11 @@ namespace OrderService.Controllers
         public async Task<IActionResult> Create(CreateOrderRequest request,
             CancellationToken cancellationToken)
         {
+            var userId = User.FindFirst("sub")?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized("User ID not found in token.");
+
             //vorodie cancellationToken baraye ineke age karbar darkhastesho laqv kard ya ertebat qat shod
             //darkhast http ham betone laqv beshe
             //khodesh ba asp.net core automat por mishe
@@ -114,6 +121,7 @@ namespace OrderService.Controllers
             //Step1 =>getproduct
             var order = new Order
             {
+                UserId = userId,
                 CreatedAt = DateTime.UtcNow,
                 LastSagaActivityAt = DateTime.UtcNow,
                 Status = OrderStatus.Pending
