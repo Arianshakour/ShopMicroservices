@@ -69,6 +69,19 @@ builder.Services
         };
     });
 
+//in baes mishe request az order ba token khode order-service betone be product dastresi dashte bashe
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("ProductRead", policy =>
+    {
+        policy.RequireAssertion(context =>
+            context.User.IsInRole("Customer") ||
+            context.User.IsInRole("Admin") ||
+            context.User.FindFirst("azp")?.Value == "order-service-client"
+        );
+    });
+});
+
 
 
 var app = builder.Build();

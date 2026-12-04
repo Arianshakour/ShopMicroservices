@@ -34,7 +34,19 @@ namespace OrderService.Controllers
         [HttpGet]
         public IActionResult GetAll()
         {
-            var orders = _db.Orders
+            var userId = User.FindFirst("sub")?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var query = _db.Orders.AsQueryable();
+
+            if (!User.IsInRole("Admin"))
+            {
+                query = query.Where(x => x.UserId == userId);
+            }
+
+            var orders = query
                             .Include(x => x.Items)
                             .Select(x => new OrderDto
                             {
@@ -59,8 +71,20 @@ namespace OrderService.Controllers
         [HttpGet("{id}")]
         public IActionResult GetById(int id)
         {
-            var order = _db.Orders
-                            .Where(x => x.Id == id)
+            var userId = User.FindFirst("sub")?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var query = _db.Orders
+                           .Where(x => x.Id == id);
+
+            if (!User.IsInRole("Admin"))
+            {
+                query = query.Where(x => x.UserId == userId);
+            }
+
+            var order = query
                             .Select(x => new OrderDto
                             {
                                 Id = x.Id,
@@ -84,6 +108,7 @@ namespace OrderService.Controllers
             return Ok(order);
         }
         [HttpGet("product/{productId}")]
+        [Authorize(Roles = "Customer,Admin")]
         public async Task<IActionResult> GetProduct(int productId)
         {
             var client = _httpClientFactory.CreateClient("ProductService");
@@ -97,6 +122,7 @@ namespace OrderService.Controllers
             return Ok(product);
         }
         [HttpPost]
+        [Authorize(Roles = "Customer,Admin")]
         [EnableRateLimiting("OrderPolicy")]
         public async Task<IActionResult> Create(CreateOrderRequest request,
             CancellationToken cancellationToken)

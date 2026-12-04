@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using OrderService.Data;
 using OrderService.Messaging;
+using OrderService.Services;
 using RabbitMQ.Client;
 using System.Security.Claims;
 using System.Text.Json;
@@ -21,11 +22,39 @@ builder.Services.AddDbContext<OrderDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("OrderDb")));
 
+
+//builder.Services.AddHttpClient<IServiceTokenProvider, ServiceTokenProvider>();//این کد ServiceTokenProvider رو به‌صورت Transient ثبت می‌کنه
+//baraye modiriat hamzamani code bala shod code haye paein
+//تفاوت اینه که قبلی هر بار TokenProvider جدید می‌ساخت، ولی جدید فقط یک نمونه مشترک از TokenProvider داره.
+builder.Services.AddHttpClient("Keycloak", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddSingleton<IServiceTokenProvider>(sp =>
+{
+    var factory = sp.GetRequiredService<IHttpClientFactory>();
+    var httpClient = factory.CreateClient("Keycloak");
+
+    var configuration = sp.GetRequiredService<IConfiguration>();
+
+    return new ServiceTokenProvider(httpClient, configuration);
+});
+
+
+
 //ba in ziri mitoonim ba HttpClient az yek service be api yek service dg darkhast http bezanim
+//builder.Services.AddHttpClient("ProductService", client =>
+//{
+//    client.BaseAddress = new Uri("http://localhost:5090/");
+//})
+//chon role set kardim va automat token az keycloak migire code bala comment shod
+builder.Services.AddTransient<ServiceTokenHandler>();
+
 builder.Services.AddHttpClient("ProductService", client =>
 {
     client.BaseAddress = new Uri("http://localhost:5090/");
 })
+.AddHttpMessageHandler<ServiceTokenHandler>()
 .AddStandardResilienceHandler(options =>//nasbe package Microsoft.Extensions.Http.Resilience
 {
     // Retry
@@ -82,6 +111,7 @@ builder.Services.AddSingleton<IConnection>(sp =>
 builder.Services.AddSingleton<RabbitMqPublisher>();
 
 builder.Services.AddScoped<OutboxService>();
+
 
 //Add Rate Limit
 builder.Services.AddRateLimiter(options =>

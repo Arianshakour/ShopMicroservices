@@ -43,6 +43,7 @@ namespace ProductService.Controllers
             return Ok("Welcome Admin!");
         }
         [HttpGet]
+        [Authorize(Policy = "ProductRead")]
         public IActionResult GetAll()
         {
             var products = _db.Products.ToList();
@@ -51,6 +52,7 @@ namespace ProductService.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Policy = "ProductRead")]
         public IActionResult GetById(int id)
         {
             var product = _db.Products.FirstOrDefault(x => x.Id == id);
