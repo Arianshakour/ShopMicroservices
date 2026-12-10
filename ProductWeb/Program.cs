@@ -25,6 +25,8 @@ builder.Services
         options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     }).AddCookie(options =>//بعد از اینکه کاربر با موفقیت در Keycloak احراز هویت شد، ProductWeb یک Cookie برای خودش ایجاد می‌کنه تا درخواست‌های بعدی کاربر نیاز به ورود مجدد نداشته باشن.
     {
+        options.Cookie.Name = ".ProductWeb.Auth";
+
         options.Events.OnValidatePrincipal = async context =>
         {
             //یعنی شناسه نشست کاربر در Keycloak.

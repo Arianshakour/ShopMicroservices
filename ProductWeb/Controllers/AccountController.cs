@@ -16,7 +16,8 @@ namespace ProductWeb.Controllers
                 },
                 OpenIdConnectDefaults.AuthenticationScheme);
         }
-
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Logout()
         {
             return SignOut(

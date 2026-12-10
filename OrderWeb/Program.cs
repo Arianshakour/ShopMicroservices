@@ -26,8 +26,12 @@ builder.Services
         options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     }).AddCookie(options =>//بعد از اینکه کاربر با موفقیت در Keycloak احراز هویت شد، orderWeb یک Cookie برای خودش ایجاد می‌کنه تا درخواست‌های بعدی کاربر نیاز به ورود مجدد نداشته باشن.
     {
-    options.Events.OnValidatePrincipal = async context =>
+        options.Cookie.Name = ".OrderWeb.Auth";
+        options.Events.OnValidatePrincipal = async context =>
     {
+        Console.WriteLine(
+        $"Cookie IsAuthenticated: {context.Principal?.Identity?.IsAuthenticated}");
+
         //یعنی شناسه نشست کاربر در Keycloak.
         //Session ID
         var sid = context.Principal?.FindFirst("sid")?.Value;
@@ -72,6 +76,7 @@ builder.Services
             // اگر توکن هنوز معتبر است، Refresh لازم نیست
             if (expiration > DateTimeOffset.UtcNow.AddMinutes(1))
             {
+                Console.WriteLine("OrderWeb: Access Token is still valid");
                 if (cachedTokens != null)
                 {
                     StoreNewTokens(
@@ -80,7 +85,7 @@ builder.Services
                         cachedTokens.RefreshToken,
                         cachedTokens.ExpiresAt);
                 }
-
+                Console.WriteLine("OrderWeb: Cookie Principal Accepted");
                 return;
             }
 
@@ -109,6 +114,8 @@ builder.Services
 
             //Test refresh token
             Console.WriteLine($"Refresh Token Response: {(int)response.StatusCode}");
+
+            Console.WriteLine("OrderWeb: Refresh Failed");
 
             if (!response.IsSuccessStatusCode)
                 return;
@@ -151,6 +158,19 @@ builder.Services
             userLock.Release();
         }
     };
+        options.Events.OnSigningOut = context =>
+        {
+            Console.WriteLine("OrderWeb: Local Cookie Signing Out");
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToLogin = context =>
+        {
+            Console.WriteLine("OrderWeb: Redirecting to Login");
+
+            context.Response.Redirect(context.RedirectUri);
+
+            return Task.CompletedTask;
+        };
     })
     .AddOpenIdConnect(options =>
     {
@@ -171,6 +191,14 @@ builder.Services
         options.Scope.Add("email");
 
         options.TokenValidationParameters.NameClaimType = "preferred_username";
+        options.Events.OnRedirectToIdentityProvider = context =>
+        {
+            Console.WriteLine("OrderWeb: Redirecting to Keycloak");
+            Console.WriteLine($"Request Path: {context.Request.Path}");
+            Console.WriteLine($"Request Method: {context.Request.Method}");
+
+            return Task.CompletedTask;
+        };
     });
 
 builder.Services.AddAuthorization();
